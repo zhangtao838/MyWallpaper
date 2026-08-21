@@ -1,0 +1,10 @@
+Package: com.yourname.mywallpaper
+Name: MyWallpaper
+Depends: mobilesubstrate, preferenceloader
+Version: 2.2.0
+Architecture: iphoneos-arm64
+Description: 交互动态壁纸插件，支持点击特效、长按呼吸、滑动切换壁纸。（2.2.0：修正 roothide 随机路径、改为挂载在桌面窗口、内置诊断浮层）
+Maintainer: Your Name
+Author: Your Name
+Section: Tweaks
+Tag: purpose::extension, role::hacker

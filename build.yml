@@ -1,0 +1,55 @@
+name: Build MyWallpaper
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build:
+    name: Build ${{ matrix.scheme }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: roothide
+            artifact: MyWallpaper-roothide
+            archs: arm64e
+          - scheme: rootless
+            artifact: MyWallpaper-rootless
+            archs: arm64 arm64e
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install dependencies
+        run: brew install dpkg ldid xz || true
+      - name: Install roothide Theos
+        run: |
+          git clone --recursive https://github.com/roothide/theos.git $HOME/theos
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+      - name: Install iOS 26.5 SDK
+        run: |
+          mkdir -p $THEOS/sdks && cd $THEOS/sdks
+          curl -L "https://github.com/xybp888/iOS-SDKs/releases/download/iOS26.5-SDKs/iPhoneOS26.5.sdk.zip" -o sdk.zip
+          unzip -q sdk.zip && rm sdk.zip
+      - name: Fix fakeroot on Apple Silicon
+        run: |
+          sed -i '' 's/$(FAKEROOT) -c/true/' $THEOS/makefiles/stage.mk
+          sed -i '' 's/$(FAKEROOT) -r //' $THEOS/makefiles/package/deb.mk
+      - name: Build ${{ matrix.scheme }}
+        run: |
+          make clean
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=${{ matrix.scheme }} ARCHS="${{ matrix.archs }}" -j$(sysctl -n hw.ncpu)
+      - name: Rename deb
+        run: |
+          cd packages
+          for f in *.deb; do
+            mv "$f" "MyWallpaper-${{ matrix.scheme }}.deb"
+          done
+          ls -la
+      - name: Upload ${{ matrix.scheme }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: packages/*.deb
+          retention-days: 30
